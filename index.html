@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎁 Lista de Presentes da Charme 🎀</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(to bottom, #fff8fb, #ffe6f2);
+      margin: 0;
+      padding: 20px;
+      color: #4a004a;
+    }
+
+    h1 {
+      text-align: center;
+      color: #b30086;
+      font-size: 2em;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      max-width: 700px;
+      margin: 20px auto;
+    }
+
+    li {
+      background: white;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.2s;
+    }
+
+    li:hover {
+      transform: scale(1.02);
+    }
+
+    button {
+      background: #b30086;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #7a005e;
+    }
+
+    button:disabled {
+      background: grey;
+      cursor: not-allowed;
+    }
+
+    .reservado {
+      color: green;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎀 Lista de Presentes da Charme 🎀</h1>
+  <ul id="listaPresentes"></ul>
+
+  <script type="module">
+    // Importar Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getDatabase, ref, onValue, set, get, child } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+    // Configuração do Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyCWJzfI7ZyC56IWSN0CGf8N9etxVb0HPq0",
+      authDomain: "lista-de-presentes-da.firebaseapp.com",
+      databaseURL: "https://lista-de-presentes-da-default-rtdb.firebaseio.com",
+      projectId: "lista-de-presentes-da",
+      storageBucket: "lista-de-presentes-da.firebasestorage.app",
+      messagingSenderId: "884088309111",
+      appId: "1:884088309111:web:14004f508ccccb563f8d72"
+    };
+
+    // Inicializar Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const listaRef = ref(db, "presentes");
+
+    const listaEl = document.getElementById("listaPresentes");
+
+    // Função que atualiza a lista em tempo real
+    onValue(listaRef, (snapshot) => {
+      listaEl.innerHTML = "";
+      const presentes = snapshot.val();
+
+      for (const id in presentes) {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = presentes[id];
+
+        const btn = document.createElement("button");
+        const reservado = localStorage.getItem("presente_" + id);
+
+        if (reservado === "sim") {
+          btn.textContent = "Desfazer reserva";
+          btn.onclick = () => {
+            localStorage.removeItem("presente_" + id);
+            set(child(listaRef, id + "/reservado"), false);
+          };
+        } else {
+          btn.textContent = "Reservar";
+          btn.onclick = () => {
+            localStorage.setItem("presente_" + id, "sim");
+            set(ref(db, "presentes/" + id + "/reservado"), true);
+          };
+        }
+
+        if (presentes[id].reservado) {
+          span.classList.add("reservado");
+          span.textContent += " (Reservado)";
+          btn.disabled = !localStorage.getItem("presente_" + id);
+        }
+
+        li.appendChild(span);
+        li.appendChild(btn);
+        listaEl.appendChild(li);
+      }
+    });
+  </script>
+</body>
+</html>
